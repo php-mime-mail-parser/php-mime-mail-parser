@@ -1999,6 +1999,57 @@ mini plain body';
         $this->assertSame('Shalom שלום', $Parser->getAddresses('from')[0]['display']);
     }
 
+    public function testUnknownCharsetHeaderReturnsValidUtf8()
+    {
+        $Parser = new Parser();
+        $Parser->setText("From: =?x-unknown?Q?Caf=E9?= <cafe@example.com>\n\nbody\n");
+
+        $display = $Parser->getAddresses('from')[0]['display'];
+
+        $this->assertTrue(mb_check_encoding($display, 'UTF-8'));
+        $this->assertStringStartsWith('Caf', $display);
+    }
+
+    public function testUnknownCharsetBodyReturnsValidUtf8()
+    {
+        $Parser = new Parser();
+        $Parser->setText(
+            "From: cafe@example.com\nContent-Type: text/plain; charset=x-unknown\n"
+            . "Content-Transfer-Encoding: 8bit\n\nCaf\xE9\n"
+        );
+
+        $body = $Parser->getMessageBody('text');
+
+        $this->assertTrue(mb_check_encoding($body, 'UTF-8'));
+        $this->assertStringStartsWith('Caf', $body);
+    }
+
+    public function testInvalidUtf8BodyReturnsValidUtf8()
+    {
+        $Parser = new Parser();
+        $Parser->setText(
+            "From: cafe@example.com\nContent-Type: text/plain; charset=utf-8\n"
+            . "Content-Transfer-Encoding: 8bit\n\nCaf\xE9\n"
+        );
+
+        $body = $Parser->getMessageBody('text');
+
+        $this->assertTrue(mb_check_encoding($body, 'UTF-8'));
+        $this->assertStringStartsWith('Caf', $body);
+    }
+
+    #[RequiresPhpExtension('intl')]
+    public function testCharsetAliasedTwiceIsDecoded()
+    {
+        $Parser = new Parser();
+        $Parser->setText(
+            "From: cafe@example.com\nContent-Type: text/plain; charset=x-mac-ce\n"
+            . "Content-Transfer-Encoding: 8bit\n\n\x80\n"
+        );
+
+        $this->assertSame("Ä\n", $Parser->getMessageBody('text'));
+    }
+
     private function skipUnlessAnyExtensionLoaded(string ...$extensions): void
     {
         foreach ($extensions as $extension) {
