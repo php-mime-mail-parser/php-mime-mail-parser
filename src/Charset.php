@@ -312,10 +312,14 @@ class Charset implements CharsetManager
      */
     public function decodeCharset(string $encodedString, string $charset): string
     {
-        $charset = $this->getCharsetAlias($charset);
+        $charset = strtolower($charset);
+
+        if (!in_array($charset, $this->charsetAlias, true)) {
+            $charset = $this->getCharsetAlias($charset);
+        }
 
         if ($charset == 'utf-8' || $charset == 'us-ascii') {
-            return $encodedString;
+            return mb_scrub($encodedString, 'utf-8');
         }
 
         return $this->decodeWithMbstring($encodedString, $charset)
