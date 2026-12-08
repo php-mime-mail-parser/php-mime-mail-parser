@@ -1900,9 +1900,7 @@ mini plain body';
 
     public function testCharsetNotSupportedByMBString()
     {
-        if (!extension_loaded('iconv') && !extension_loaded('intl')) {
-            $this->markTestSkipped('PHP extension iconv or intl is required.');
-        }
+        $this->skipUnlessAnyExtensionLoaded('iconv', 'intl');
 
         // Init
         $file = __DIR__ . '/mails/issue212';
@@ -1973,9 +1971,7 @@ mini plain body';
 
     public function testWindows1257HeaderIsDecoded()
     {
-        if (!extension_loaded('iconv') && !extension_loaded('intl')) {
-            $this->markTestSkipped('PHP extension iconv or intl is required.');
-        }
+        $this->skipUnlessAnyExtensionLoaded('iconv', 'intl');
 
         $Parser = new Parser();
         $Parser->setPath(__DIR__ . '/mails/windows-1257.eml');
@@ -2001,5 +1997,16 @@ mini plain body';
         $Parser->setText("From: =?iso-8859-8-e?Q?Shalom_=F9=EC=E5=ED?= <shalom@example.com>\n\nbody\n");
 
         $this->assertSame('Shalom שלום', $Parser->getAddresses('from')[0]['display']);
+    }
+
+    private function skipUnlessAnyExtensionLoaded(string ...$extensions): void
+    {
+        foreach ($extensions as $extension) {
+            if (extension_loaded($extension)) {
+                return;
+            }
+        }
+
+        $this->markTestSkipped('One of these PHP extensions is required: ' . implode(', ', $extensions) . '.');
     }
 }
