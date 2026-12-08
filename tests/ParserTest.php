@@ -3,7 +3,6 @@ namespace PhpMimeMailParser;
 
 use PhpMimeMailParser\Parser;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 
 class ParserTest extends \PHPUnit\Framework\TestCase
@@ -1899,7 +1898,6 @@ mini plain body';
         $this->assertStringContainsString('次の受信者またはグル?プへの配信に失?', $Parser->getMessageBody('text'));
     }
 
-    #[Group('iconv')]
     #[RequiresPhpExtension('iconv')]
     public function testCharsetNotSupportedByMBString()
     {

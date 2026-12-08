@@ -38,17 +38,11 @@ jobs:
       matrix:
         include:
           - name: mbstring
-            extensions: mailparse-3.2.0, :iconv, :intl
-            expected: '{"mbstring":true,"iconv":false,"intl":false}'
+            extensions: mailparse-3.2.0, :iconv
+            expected: '{"mbstring":true,"iconv":false}'
           - name: mbstring + iconv
-            extensions: mailparse-3.2.0, iconv, :intl
-            expected: '{"mbstring":true,"iconv":true,"intl":false}'
-          - name: mbstring + intl
-            extensions: mailparse-3.2.0, :iconv, intl
-            expected: '{"mbstring":true,"iconv":false,"intl":true}'
-          - name: mbstring + iconv + intl
-            extensions: mailparse-3.2.0, iconv, intl
-            expected: '{"mbstring":true,"iconv":true,"intl":true}'
+            extensions: mailparse-3.2.0, iconv
+            expected: '{"mbstring":true,"iconv":true}'
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
