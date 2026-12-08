@@ -10,7 +10,7 @@
 
 ## Introduction
 
-A fully tested email parser for PHP 8.2+ (mailparse extension wrapper).
+A fully tested email parser for PHP 8.3+ (mailparse extension wrapper).
 
 It's the most effective PHP email parser around in terms of performance, foreign character encoding, attachment handling, and ease of use.
 Internet Message Format RFC [822](https://tools.ietf.org/html/rfc822), [2822](https://tools.ietf.org/html/rfc2822), [5322](https://tools.ietf.org/html/rfc5322).
@@ -45,7 +45,6 @@ To install the latest version of PHP MIME Mail Parser, run the command below:
 
 The following versions of PHP are supported:
 
-* PHP 8.2
 * PHP 8.3
 * PHP 8.4
 * PHP 8.5
@@ -66,6 +65,7 @@ Previous Versions:
 | PHP 7.4           | [php-mime-mail-parser 7.1.2](https://github.com/php-mime-mail-parser/php-mime-mail-parser/releases/tag/7.1.2)  |
 | PHP 8.0           | [php-mime-mail-parser 9.0.1](https://github.com/php-mime-mail-parser/php-mime-mail-parser/releases/tag/9.0.1)  |
 | PHP 8.1           | [php-mime-mail-parser 9.0.1](https://github.com/php-mime-mail-parser/php-mime-mail-parser/releases/tag/9.0.1)  |
+| PHP 8.2           | [php-mime-mail-parser 10.0.0](https://github.com/php-mime-mail-parser/php-mime-mail-parser/releases/tag/10.0.0) |
 
 Make sure you have the mailparse extension (http://php.net/manual/en/book.mailparse.php) properly installed. The command line `php -m | grep mailparse` needs to return "mailparse".
 
