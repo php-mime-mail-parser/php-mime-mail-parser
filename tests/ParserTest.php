@@ -1967,4 +1967,24 @@ mini plain body';
             'received' => ["from first line", "from second line"],
         ], $headers);
     }
+
+    #[RequiresPhpExtension('iconv')]
+    public function testWindows1257HeaderIsDecoded()
+    {
+        $Parser = new Parser();
+        $Parser->setPath(__DIR__ . '/mails/windows-1257.eml');
+
+        $this->assertSame('Audronė Bakanaitė', $Parser->getAddresses('from')[0]['display']);
+    }
+
+    public function testWindows1257HeaderReturnsValidUtf8()
+    {
+        $Parser = new Parser();
+        $Parser->setPath(__DIR__ . '/mails/windows-1257.eml');
+
+        $display = $Parser->getAddresses('from')[0]['display'];
+
+        $this->assertTrue(mb_check_encoding($display, 'UTF-8'));
+        $this->assertStringStartsWith('Audron', $display);
+    }
 }
