@@ -3,6 +3,8 @@ namespace PhpMimeMailParser;
 
 use PhpMimeMailParser\Parser;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 
 class ParserTest extends \PHPUnit\Framework\TestCase
 {
@@ -1897,6 +1899,9 @@ mini plain body';
         $this->assertStringContainsString('次の受信者またはグル?プへの配信に失?', $Parser->getMessageBody('text'));
     }
 
+    // windows-1250 is unknown to mbstring: only iconv can decode it.
+    #[Group('iconv')]
+    #[RequiresPhpExtension('iconv')]
     public function testCharsetNotSupportedByMBString()
     {
         // Init

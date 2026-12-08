@@ -30,6 +30,60 @@ jobs:
       - name: Execute tests
         run: vendor/bin/phpunit
 
+  # mbstring is always loaded: mailparse and PHPUnit both require it.
+  # This job turns the other decoding engines (iconv, intl) on and off.
+  # Tests that need one of them carry #[Group('<ext>')] and
+  # #[RequiresPhpExtension('<ext>')], so they are skipped (and listed) when it is off.
+  encodings:
+    name: encodings (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: mbstring
+            extensions: mailparse-3.2.0, :iconv, :intl
+            expected: '{"mbstring":true,"iconv":false,"intl":false}'
+          - name: mbstring + iconv
+            extensions: mailparse-3.2.0, iconv, :intl
+            expected: '{"mbstring":true,"iconv":true,"intl":false}'
+          - name: mbstring + intl
+            extensions: mailparse-3.2.0, :iconv, intl
+            expected: '{"mbstring":true,"iconv":false,"intl":true}'
+          - name: mbstring + iconv + intl
+            extensions: mailparse-3.2.0, iconv, intl
+            expected: '{"mbstring":true,"iconv":true,"intl":true}'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.5
+          extensions: ${{ matrix.extensions }}
+          coverage: none
+
+      - name: Check loaded decoding extensions
+        env:
+          EXPECTED: ${{ matrix.expected }}
+        run: |
+          php -r '
+            $expected = json_decode(getenv("EXPECTED"), true);
+            $actual = [];
+            foreach (array_keys($expected) as $ext) {
+                $actual[$ext] = extension_loaded($ext);
+            }
+            echo json_encode($actual), PHP_EOL;
+            exit($actual === $expected ? 0 : 1);
+          '
+
+      - name: Install dependencies
+        run: composer update --prefer-dist --no-interaction --no-progress
+
+      - name: Execute tests
+        run: vendor/bin/phpunit --display-skipped
+
   php-cs:
     runs-on: ubuntu-latest
     steps:
