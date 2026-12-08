@@ -334,7 +334,7 @@ class Charset implements CharsetManager
             return mb_convert_encoding($encodedString, 'utf-8', 'iso-2022-jp-ms');
         }
 
-        if (array_search($charset, $this->getSupportedEncodings())) {
+        if (in_array($charset, $this->getSupportedEncodings(), true)) {
             return mb_convert_encoding($encodedString, 'utf-8', $charset);
         }
 
