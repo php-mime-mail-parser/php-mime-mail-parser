@@ -30,10 +30,6 @@ jobs:
       - name: Execute tests
         run: vendor/bin/phpunit
 
-  # mbstring is always loaded: mailparse and PHPUnit both require it.
-  # This job turns the other decoding engines (iconv, intl) on and off.
-  # Tests that need one of them carry #[Group('<ext>')] and
-  # #[RequiresPhpExtension('<ext>')], so they are skipped (and listed) when it is off.
   encodings:
     name: encodings (${{ matrix.name }})
     runs-on: ubuntu-latest
