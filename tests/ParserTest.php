@@ -1898,9 +1898,12 @@ mini plain body';
         $this->assertStringContainsString('次の受信者またはグル?プへの配信に失?', $Parser->getMessageBody('text'));
     }
 
-    #[RequiresPhpExtension('iconv')]
     public function testCharsetNotSupportedByMBString()
     {
+        if (!extension_loaded('iconv') && !extension_loaded('intl')) {
+            $this->markTestSkipped('PHP extension iconv or intl is required.');
+        }
+
         // Init
         $file = __DIR__ . '/mails/issue212';
 
@@ -1968,9 +1971,12 @@ mini plain body';
         ], $headers);
     }
 
-    #[RequiresPhpExtension('iconv')]
     public function testWindows1257HeaderIsDecoded()
     {
+        if (!extension_loaded('iconv') && !extension_loaded('intl')) {
+            $this->markTestSkipped('PHP extension iconv or intl is required.');
+        }
+
         $Parser = new Parser();
         $Parser->setPath(__DIR__ . '/mails/windows-1257.eml');
 

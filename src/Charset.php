@@ -328,7 +328,31 @@ class Charset implements CharsetManager
             }
         }
 
-        return iconv($charset, 'utf-8//translit//ignore', $encodedString);
+        return $this->convertWithIconv($encodedString, $charset)
+            ?? $this->convertWithIntl($encodedString, $charset)
+            ?? mb_scrub($encodedString, 'utf-8');
+    }
+
+    private function convertWithIconv(string $encodedString, string $charset): ?string
+    {
+        if (!function_exists('iconv')) {
+            return null;
+        }
+
+        $decoded = @iconv($charset, 'utf-8//translit//ignore', $encodedString);
+
+        return $decoded === false ? null : $decoded;
+    }
+
+    private function convertWithIntl(string $encodedString, string $charset): ?string
+    {
+        if (!class_exists(\UConverter::class)) {
+            return null;
+        }
+
+        $decoded = @\UConverter::transcode($encodedString, 'utf-8', $charset);
+
+        return $decoded === false ? null : $decoded;
     }
 
     /**
