@@ -21,7 +21,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: mailparse-3.2.0
+          extensions: mailparse-3.2.2
           coverage: none
 
       - name: Install dependencies
@@ -38,10 +38,10 @@ jobs:
       matrix:
         include:
           - name: mbstring
-            extensions: mailparse-3.2.0, :iconv
+            extensions: mailparse-3.2.2, :iconv
             expected: '{"mbstring":true,"iconv":false}'
           - name: mbstring + iconv
-            extensions: mailparse-3.2.0, iconv
+            extensions: mailparse-3.2.2, iconv
             expected: '{"mbstring":true,"iconv":true}'
     steps:
       - name: Checkout code
@@ -102,7 +102,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: 8.5
-          extensions: mailparse-3.2.0
+          extensions: mailparse-3.2.2
 
       - name: Install dependencies
         run: composer update --prefer-dist --no-interaction --no-progress
