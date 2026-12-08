@@ -318,17 +318,53 @@ class Charset implements CharsetManager
             return $encodedString;
         }
 
-        if (function_exists('mb_convert_encoding')) {
-            if ($charset == 'iso-2022-jp') {
-                return mb_convert_encoding($encodedString, 'utf-8', 'iso-2022-jp-ms');
-            }
+        return $this->decodeWithMbstring($encodedString, $charset)
+            ?? $this->decodeWithIconv($encodedString, $charset)
+            ?? $this->decodeWithIntl($encodedString, $charset)
+            ?? mb_scrub($encodedString, 'utf-8');
+    }
 
-            if (array_search($charset, $this->getSupportedEncodings())) {
-                return mb_convert_encoding($encodedString, 'utf-8', $charset);
-            }
+    private function decodeWithMbstring(string $encodedString, string $charset): ?string
+    {
+        if (!function_exists('mb_convert_encoding')) {
+            return null;
         }
 
-        return iconv($charset, 'utf-8//translit//ignore', $encodedString);
+        if ($charset == 'iso-2022-jp') {
+            return mb_convert_encoding($encodedString, 'utf-8', 'iso-2022-jp-ms');
+        }
+
+        if (array_search($charset, $this->getSupportedEncodings())) {
+            return mb_convert_encoding($encodedString, 'utf-8', $charset);
+        }
+
+        return null;
+    }
+
+    private function decodeWithIconv(string $encodedString, string $charset): ?string
+    {
+        if (!function_exists('iconv')) {
+            return null;
+        }
+
+        $decoded = @iconv($charset, 'utf-8//translit//ignore', $encodedString);
+
+        return $decoded === false ? null : $decoded;
+    }
+
+    private function decodeWithIntl(string $encodedString, string $charset): ?string
+    {
+        if (!class_exists(\UConverter::class)) {
+            return null;
+        }
+
+        try {
+            $decoded = @\UConverter::transcode($encodedString, 'utf-8', $charset);
+        } catch (\IntlException) {
+            return null;
+        }
+
+        return $decoded === false ? null : $decoded;
     }
 
     /**

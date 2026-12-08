@@ -1898,9 +1898,10 @@ mini plain body';
         $this->assertStringContainsString('次の受信者またはグル?プへの配信に失?', $Parser->getMessageBody('text'));
     }
 
-    #[RequiresPhpExtension('iconv')]
     public function testCharsetNotSupportedByMBString()
     {
+        $this->skipUnlessAnyExtensionLoaded('iconv', 'intl');
+
         // Init
         $file = __DIR__ . '/mails/issue212';
 
@@ -1966,5 +1967,46 @@ mini plain body';
             'subject' => "Exemple d'e-mail MIME avec en-tête Received",
             'received' => ["from first line", "from second line"],
         ], $headers);
+    }
+
+    public function testWindows1257HeaderIsDecoded()
+    {
+        $this->skipUnlessAnyExtensionLoaded('iconv', 'intl');
+
+        $Parser = new Parser();
+        $Parser->setPath(__DIR__ . '/mails/windows-1257.eml');
+
+        $this->assertSame('Audronė Bakanaitė', $Parser->getAddresses('from')[0]['display']);
+    }
+
+    public function testWindows1257HeaderReturnsValidUtf8()
+    {
+        $Parser = new Parser();
+        $Parser->setPath(__DIR__ . '/mails/windows-1257.eml');
+
+        $display = $Parser->getAddresses('from')[0]['display'];
+
+        $this->assertTrue(mb_check_encoding($display, 'UTF-8'));
+        $this->assertStringStartsWith('Audron', $display);
+    }
+
+    #[RequiresPhpExtension('intl')]
+    public function testCharsetRefusedByIconvIsDecodedWithIntl()
+    {
+        $Parser = new Parser();
+        $Parser->setText("From: =?iso-8859-8-e?Q?Shalom_=F9=EC=E5=ED?= <shalom@example.com>\n\nbody\n");
+
+        $this->assertSame('Shalom שלום', $Parser->getAddresses('from')[0]['display']);
+    }
+
+    private function skipUnlessAnyExtensionLoaded(string ...$extensions): void
+    {
+        foreach ($extensions as $extension) {
+            if (extension_loaded($extension)) {
+                return;
+            }
+        }
+
+        $this->markTestSkipped('One of these PHP extensions is required: ' . implode(', ', $extensions) . '.');
     }
 }
