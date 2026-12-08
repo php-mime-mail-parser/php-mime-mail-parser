@@ -318,22 +318,30 @@ class Charset implements CharsetManager
             return $encodedString;
         }
 
-        if (function_exists('mb_convert_encoding')) {
-            if ($charset == 'iso-2022-jp') {
-                return mb_convert_encoding($encodedString, 'utf-8', 'iso-2022-jp-ms');
-            }
-
-            if (array_search($charset, $this->getSupportedEncodings())) {
-                return mb_convert_encoding($encodedString, 'utf-8', $charset);
-            }
-        }
-
-        return $this->convertWithIconv($encodedString, $charset)
-            ?? $this->convertWithIntl($encodedString, $charset)
+        return $this->decodeWithMbstring($encodedString, $charset)
+            ?? $this->decodeWithIconv($encodedString, $charset)
+            ?? $this->decodeWithIntl($encodedString, $charset)
             ?? mb_scrub($encodedString, 'utf-8');
     }
 
-    private function convertWithIconv(string $encodedString, string $charset): ?string
+    private function decodeWithMbstring(string $encodedString, string $charset): ?string
+    {
+        if (!function_exists('mb_convert_encoding')) {
+            return null;
+        }
+
+        if ($charset == 'iso-2022-jp') {
+            return mb_convert_encoding($encodedString, 'utf-8', 'iso-2022-jp-ms');
+        }
+
+        if (array_search($charset, $this->getSupportedEncodings())) {
+            return mb_convert_encoding($encodedString, 'utf-8', $charset);
+        }
+
+        return null;
+    }
+
+    private function decodeWithIconv(string $encodedString, string $charset): ?string
     {
         if (!function_exists('iconv')) {
             return null;
@@ -344,13 +352,17 @@ class Charset implements CharsetManager
         return $decoded === false ? null : $decoded;
     }
 
-    private function convertWithIntl(string $encodedString, string $charset): ?string
+    private function decodeWithIntl(string $encodedString, string $charset): ?string
     {
         if (!class_exists(\UConverter::class)) {
             return null;
         }
 
-        $decoded = @\UConverter::transcode($encodedString, 'utf-8', $charset);
+        try {
+            $decoded = @\UConverter::transcode($encodedString, 'utf-8', $charset);
+        } catch (\IntlException) {
+            return null;
+        }
 
         return $decoded === false ? null : $decoded;
     }
