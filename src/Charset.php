@@ -308,27 +308,113 @@ class Charset implements CharsetManager
     ];
 
     /**
+     * Converter used for charsets that mbstring does not support.
+     *
+     * Signature: fn(string $string, string $fromCharset): string|false
+     * It must return false (not throw) when the conversion fails.
+     *
+     * @var \Closure(string, string): (string|false)
+     */
+    private \Closure $iconvConverter;
+
+    /**
+     * @param null|callable(string, string): (string|false) $iconvConverter Override the iconv() call,
+     *        mainly to simulate an iconv failure (e.g. glibc without gconv modules on AWS Lambda).
+     */
+    public function __construct(?callable $iconvConverter = null)
+    {
+        $this->iconvConverter = $iconvConverter !== null
+            ? \Closure::fromCallable($iconvConverter)
+            : static fn (string $string, string $fromCharset): string|false
+                => self::withoutErrors(static fn () => iconv($fromCharset, 'utf-8//translit//ignore', $string));
+    }
+
+    /**
      * {@inheritdoc}
+     *
+     * Always returns valid UTF-8: when no converter can handle the charset,
+     * invalid byte sequences are replaced instead of throwing.
      */
     public function decodeCharset(string $encodedString, string $charset): string
     {
         $charset = $this->getCharsetAlias($charset);
 
         if ($charset == 'utf-8' || $charset == 'us-ascii') {
-            return $encodedString;
+            return $this->toValidUtf8($encodedString);
         }
 
         if (function_exists('mb_convert_encoding')) {
             if ($charset == 'iso-2022-jp') {
-                return mb_convert_encoding($encodedString, 'utf-8', 'iso-2022-jp-ms');
+                return $this->toValidUtf8(mb_convert_encoding($encodedString, 'utf-8', 'iso-2022-jp-ms'));
             }
 
-            if (array_search($charset, $this->getSupportedEncodings())) {
-                return mb_convert_encoding($encodedString, 'utf-8', $charset);
+            if (in_array($charset, $this->getSupportedEncodings(), true)) {
+                return $this->toValidUtf8(mb_convert_encoding($encodedString, 'utf-8', $charset));
             }
         }
 
-        return iconv($charset, 'utf-8//translit//ignore', $encodedString);
+        $decoded = ($this->iconvConverter)($encodedString, $charset);
+
+        if (!is_string($decoded)) {
+            $decoded = $this->transcodeWithIntl($encodedString, $charset);
+        }
+
+        return $this->toValidUtf8($decoded ?? $encodedString);
+    }
+
+    /**
+     * Fallback when iconv refuses the charset (missing gconv tables, etc.).
+     * ICU knows all the windows-12xx code pages.
+     */
+    private function transcodeWithIntl(string $encodedString, string $charset): ?string
+    {
+        if (!class_exists(\UConverter::class)) {
+            return null;
+        }
+
+        try {
+            $decoded = self::withoutErrors(
+                static fn () => \UConverter::transcode($encodedString, 'UTF-8', $charset)
+            );
+        } catch (\Throwable) {
+            // intl.use_exceptions=1 turns conversion errors into exceptions
+            return null;
+        }
+
+        return is_string($decoded) ? $decoded : null;
+    }
+
+    /**
+     * Last resort: make sure the string is valid UTF-8 so that it can be stored
+     * (e.g. in a MySQL utf8mb4 column) without failing.
+     */
+    private function toValidUtf8(string $string): string
+    {
+        if (preg_match('//u', $string) === 1) {
+            return $string;
+        }
+
+        if (function_exists('mb_scrub')) {
+            return mb_scrub($string, 'UTF-8');
+        }
+
+        // Without mbstring, keep ASCII and replace every other byte.
+        return (string) preg_replace('/[\x80-\xFF]/', '?', $string);
+    }
+
+    /**
+     * Run a callback while turning PHP warnings/notices into a silent failure,
+     * so that a global error handler (Laravel, Symfony, Bref...) does not throw.
+     */
+    private static function withoutErrors(callable $callback): mixed
+    {
+        set_error_handler(static fn (): bool => true);
+
+        try {
+            return $callback();
+        } finally {
+            restore_error_handler();
+        }
     }
 
     /**
@@ -345,7 +431,7 @@ class Charset implements CharsetManager
         return 'us-ascii';
     }
 
-    private function getSupportedEncodings()
+    private function getSupportedEncodings(): array
     {
         return
         array_map(
