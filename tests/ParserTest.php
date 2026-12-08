@@ -1987,4 +1987,13 @@ mini plain body';
         $this->assertTrue(mb_check_encoding($display, 'UTF-8'));
         $this->assertStringStartsWith('Audron', $display);
     }
+
+    #[RequiresPhpExtension('intl')]
+    public function testCharsetRefusedByIconvIsDecodedWithIntl()
+    {
+        $Parser = new Parser();
+        $Parser->setText("From: =?iso-8859-8-e?Q?Shalom_=F9=EC=E5=ED?= <shalom@example.com>\n\nbody\n");
+
+        $this->assertSame('Shalom שלום', $Parser->getAddresses('from')[0]['display']);
+    }
 }
